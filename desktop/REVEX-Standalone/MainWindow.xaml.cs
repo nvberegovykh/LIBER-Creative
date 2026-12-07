@@ -54,7 +54,7 @@ public partial class MainWindow : Window
         catch (Exception ex)
         {
             RuntimeStatus.Text = "STARTUP ERROR";
-            MessageBox.Show(this,
+            System.Windows.MessageBox.Show(this,
                 "REVEX could not start its local desktop runtime.\n\n" + ex.Message +
                 "\n\nCheck the installed WebView2 Runtime and the bundled wwwroot folder.",
                 "REVEX Desktop", MessageBoxButton.OK, MessageBoxImage.Error);
