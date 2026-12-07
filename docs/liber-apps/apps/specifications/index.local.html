@@ -113,6 +113,14 @@
 <script src="masterformat.js"></script>
 <script src="parser.js"></script>
 <script src="store.js"></script>
+<script>
+window.__REVEX_LOCAL_MODE__=true;
+window.addEventListener('DOMContentLoaded',()=>{
+  if(window.SpecStore){
+    window.SpecStore.init=async function(){this.fs=null;this.api=null;this.mode='local';return 'local';};
+  }
+});
+</script>
 <script src="sync.js?v=20260813r49"></script>
 <script src="revex-source-compat-r49.js?v=20260813r49-review1"></script>
 <script src="app.js?v=20260813r49"></script>
