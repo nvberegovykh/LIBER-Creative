@@ -677,13 +677,12 @@ def run_self_test() -> int:
         assert (root / "model.rvt").read_bytes() == b"fake rvt placeholder"
         assert (root / ".revex" / "project.json").is_file()
         # The index handle must be closed so Windows can remove/move the project.
-        db_path = store.db_path
         del store
         import gc
         gc.collect()
         import shutil
-        shutil.rmtree(root)
-        assert not root.exists()
+        shutil.rmtree(root / ".revex")
+        assert not (root / ".revex").exists()
         # Index artifacts must not keep an exclusive Windows handle open.
     print("REVEX Local Desktop self-test passed")
     return 0
