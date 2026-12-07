@@ -558,7 +558,29 @@ public sealed class RendairWindow : Window
                 TrackRenderFrame(e.Frame);
             };
 
-            _web.Source = new Uri(_bridgeSettings.LiberAppsUrl);
+            string localDesktopUrlFile = Path.Combine(AppPaths.Root, "desktop-url.txt");
+            string localDesktopUrl = "";
+            try
+            {
+                if (File.Exists(localDesktopUrlFile))
+                    localDesktopUrl = File.ReadAllText(localDesktopUrlFile).Trim();
+            }
+            catch (Exception localUrlError)
+            {
+                RevexDiagnostics.Warn("WEB", "Could not read the local REVEX Desktop endpoint: " + localUrlError.Message);
+            }
+
+            if (Uri.TryCreate(localDesktopUrl, UriKind.Absolute, out var localDesktopUri) &&
+                (localDesktopUri.Scheme == Uri.UriSchemeHttp || localDesktopUri.Scheme == Uri.UriSchemeHttps))
+            {
+                _web.Source = localDesktopUri;
+                RevexDiagnostics.Info("WEB", "Connected the Revit companion to the running standalone REVEX Desktop at " + localDesktopUri);
+            }
+            else
+            {
+                _web.Source = new Uri(_bridgeSettings.LiberAppsUrl);
+                RevexDiagnostics.Info("WEB", "Standalone REVEX Desktop is not running; using the configured Companion endpoint.");
+            }
             SetStatus("REVEX ready. LIBER and Rendair sessions persist in the local WebView2 profile.");
         }
         catch (Exception ex)
