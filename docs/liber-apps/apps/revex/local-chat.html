@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>WALLT — Local Project Chat</title>
+<style>
+:root{color-scheme:dark;font-family:Segoe UI,Arial,sans-serif;background:#0c1118;color:#e6edf6}
+*{box-sizing:border-box}body{margin:0;height:100vh;display:flex;flex-direction:column;background:#0c1118}
+header{padding:14px 18px;border-bottom:1px solid #293343;background:#141c27;display:flex;align-items:center;justify-content:space-between;gap:12px}
+h1{font-size:13px;letter-spacing:.13em;margin:0;color:#d7c0fa}small{color:#98a7ba}
+#model{max-width:220px;background:#202c3a;color:#e6edf6;border:1px solid #405065;border-radius:7px;padding:7px}
+#messages{flex:1;overflow:auto;padding:20px;display:flex;flex-direction:column;gap:14px}
+.msg{max-width:92%;white-space:pre-wrap;line-height:1.55;padding:12px 14px;border-radius:11px;background:#192330;border:1px solid #2c394a}
+.msg.user{align-self:flex-end;background:#262135;border-color:#493b5f}
+.msg.assistant{align-self:flex-start}
+.msg.error{border-color:#8c4545;color:#ffbdbd}
+footer{padding:12px;border-top:1px solid #293343;background:#141c27}
+textarea{width:100%;resize:vertical;min-height:74px;max-height:180px;background:#0d141d;color:#edf2f8;border:1px solid #364458;border-radius:8px;padding:11px;font:13px Segoe UI;outline:none}
+.row{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:8px}
+button{background:#c7a3f4;color:#181320;border:0;border-radius:7px;font-weight:650;padding:8px 16px;cursor:pointer}
+button:disabled{opacity:.5;cursor:default}
+#status{color:#9babbf;font-size:11px}
+</style></head>
+<body>
+<header><div><h1>WALLT / LOCAL INTELLIGENCE</h1><small id="context">Local project chat · project data stays on this workstation</small></div><select id="model" aria-label="Local model"></select></header>
+<main id="messages"><div class="msg assistant">WALLT is running through Ollama on this computer. Choose a project in REVEX and ask about the current BIM, specifications, project records or workflow.</div></main>
+<footer><textarea id="prompt" placeholder="Ask WALLT about this project…  (Ctrl+Enter to send)"></textarea><div class="row"><span id="status">Connecting to local Ollama…</span><button id="send">Send</button></div></footer>
+<script src="wallt-local-agent.js"></script><script src="local-chat.js"></script>
+</body></html>
