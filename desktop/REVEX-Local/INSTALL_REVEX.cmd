@@ -1,11 +1,11 @@
 @echo off
 setlocal EnableExtensions EnableDelayedExpansion
 cd /d "%~dp0"
-title REVEX Desktop — Install, Build and Configure Local AI
+title REVEX Desktop - Install, Build and Configure Local AI
 
 echo.
 echo  ==========================================================
-echo   REVEX DESKTOP — ONE-COMMAND WINDOWS SETUP
+echo   REVEX DESKTOP - ONE-COMMAND WINDOWS SETUP
 echo  ==========================================================
 echo   Installs Python build tools, Python libraries, Ollama,
 echo   downloads a local model, runs tests and builds REVEX.
