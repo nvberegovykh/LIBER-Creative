@@ -14,6 +14,7 @@ import urllib.request
 import uuid
 import zipfile
 from dataclasses import dataclass
+from contextlib import contextmanager
 from datetime import datetime, timezone
 from pathlib import Path
 from tkinter import filedialog, messagebox, ttk
@@ -146,8 +147,20 @@ class ProjectStore:
         connection.execute("PRAGMA foreign_keys=ON")
         return connection
 
+    @contextmanager
+    def _db(self):
+        # sqlite3.Connection.__exit__ commits/rolls back but does NOT close the
+        # handle. Windows keeps the DB/WAL files locked until close(), which
+        # breaks temporary-directory cleanup and can block project relocation.
+        connection = self._connect()
+        try:
+            with connection:
+                yield connection
+        finally:
+            connection.close()
+
     def _init_db(self):
-        with self._connect() as db:
+        with self._db() as db:
             db.execute("""CREATE TABLE IF NOT EXISTS project_files (
                 relative_path TEXT PRIMARY KEY,
                 suffix TEXT NOT NULL,
@@ -186,7 +199,7 @@ class ProjectStore:
                 progress(len(discovered))
 
         stamped = utc_now()
-        with self._connect() as db:
+        with self._db() as db:
             db.execute("BEGIN")
             db.execute("DELETE FROM project_files")
             db.executemany(
@@ -212,7 +225,7 @@ class ProjectStore:
         return discovered
 
     def list_files(self) -> list[ProjectFile]:
-        with self._connect() as db:
+        with self._db() as db:
             rows = db.execute("SELECT relative_path,suffix,size,modified FROM project_files ORDER BY relative_path").fetchall()
         return [ProjectFile(str(self.root / row[0]), row[0], row[1], int(row[2]), float(row[3])) for row in rows]
 
@@ -663,6 +676,15 @@ def run_self_test() -> int:
         assert (root / "notes.md").read_text(encoding="utf-8") == "REVEX local storage test"
         assert (root / "model.rvt").read_bytes() == b"fake rvt placeholder"
         assert (root / ".revex" / "project.json").is_file()
+        # The index handle must be closed so Windows can remove/move the project.
+        db_path = store.db_path
+        del store
+        import gc
+        gc.collect()
+        import shutil
+        shutil.rmtree(root)
+        assert not root.exists()
+        # Index artifacts must not keep an exclusive Windows handle open.
     print("REVEX Local Desktop self-test passed")
     return 0
 
