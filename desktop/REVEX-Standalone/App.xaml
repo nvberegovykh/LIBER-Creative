@@ -1,0 +1,10 @@
+<Application x:Class="LIBER.REVEX.Standalone.App"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             StartupUri="MainWindow.xaml">
+    <Application.Resources>
+        <SolidColorBrush x:Key="RevexBackground" Color="#0B0E13" />
+        <SolidColorBrush x:Key="RevexPanel" Color="#151B24" />
+        <SolidColorBrush x:Key="RevexText" Color="#E7EDF5" />
+    </Application.Resources>
+</Application>
