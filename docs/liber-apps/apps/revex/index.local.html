@@ -1,0 +1,497 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+  <meta name="color-scheme" content="dark" />
+  <meta name="theme-color" content="#080a0e" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="REVEX" />
+  <title>REVEX Desktop — Local Workstation</title>
+  <link rel="stylesheet" href="../specifications/styles.css?v=20260813r49" />
+  <link rel="stylesheet" href="styles.css?v=20260813r49" />
+  <link rel="stylesheet" href="runtime.css?v=20260813r49" />
+  <link rel="stylesheet" href="render-agent.css?v=20260815r49-google-render1" />
+  <link rel="stylesheet" href="workspace-r51.css?v=20260815r49-workspace1" />
+  <link rel="stylesheet" href="history-r24.css?v=20260813r49" />
+  <link rel="stylesheet" href="integrity.css?v=20260813r49" />
+  <link rel="stylesheet" href="r20.css?v=20260813r49" />
+  <link rel="stylesheet" href="energy-r27.css?v=20260813r49" />
+  <style id="revex-action-label-integrity">
+    .main-nav .utility { font-size: 12px !important; }
+    .main-nav .utility::before,
+    .main-nav .utility::after { content: none !important; display: none !important; }
+    .revex-install-banner { position: fixed; inset: 0 0 auto 0; z-index: 10000; min-height: 46px; box-sizing: border-box; display: flex; align-items: center; justify-content: center; gap: 12px; padding: 8px max(12px, env(safe-area-inset-right)) 8px max(12px, env(safe-area-inset-left)); background: rgba(8,10,14,.97); border-bottom: 1px solid rgba(255,255,255,.14); box-shadow: 0 8px 24px rgba(0,0,0,.28); backdrop-filter: blur(16px); color: #eef2f7; font-size: 12px; }
+    .revex-install-banner[hidden] { display: none !important; }
+    .revex-install-copy { display: flex; align-items: baseline; gap: 8px; min-width: 0; }
+    .revex-install-copy strong { white-space: nowrap; font-size: 12px; }
+    .revex-install-copy span { opacity: .72; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .revex-install-actions { display: flex; align-items: center; gap: 6px; flex: 0 0 auto; }
+    .revex-install-action, .revex-install-close { border: 1px solid rgba(255,255,255,.18); border-radius: 7px; background: rgba(255,255,255,.08); color: inherit; min-height: 30px; padding: 5px 10px; font: inherit; cursor: pointer; }
+    .revex-install-action { background: #eef2f7; color: #0b0d11; font-weight: 650; }
+    .revex-install-close { width: 30px; padding: 0; font-size: 18px; line-height: 1; }
+    .revex-install-hint { opacity: .75; }
+    body.revex-install-banner-open .app-shell { padding-top: 47px; box-sizing: border-box; }
+    @media (max-width: 720px) {
+      .revex-install-banner { justify-content: space-between; gap: 8px; min-height: 52px; }
+      .revex-install-copy { display: block; line-height: 1.25; }
+      .revex-install-copy span { display: block; max-width: 52vw; margin-top: 2px; }
+      body.revex-install-banner-open .app-shell { padding-top: 53px; }
+    }
+  </style>
+</head>
+<body class="revex-app revex-local-app">
+  <aside id="revex-install-banner" class="revex-install-banner" role="region" aria-label="Install REVEX Companion" hidden>
+    <div class="revex-install-copy">
+      <strong>Install REVEX Companion</strong>
+      <span id="revex-install-hint">Open REVEX like an app from your desktop or home screen.</span>
+    </div>
+    <div class="revex-install-actions">
+      <button id="revex-install-action" class="revex-install-action" type="button">Install app</button>
+      <button id="revex-install-close" class="revex-install-close" type="button" aria-label="Close install banner">×</button>
+    </div>
+  </aside>
+  <div class="app-shell">
+    <header class="topbar sp-header">
+      <button class="sp-icon-btn only-mobile" id="rail-toggle" type="button" aria-label="Open current navigator" aria-expanded="false">☰</button>
+      <a class="brand sp-title" href="../../index.html" aria-label="REVEX Desktop">
+        <strong>REVEX</strong><span class="sp-crumb">Revit companion · central project model</span>
+      </a>
+      <label class="project-picker sp-field">
+        <span>Project</span>
+        <select id="project-select" aria-label="Active LIBER project">
+          <option value="">Choose a project</option>
+        </select>
+      </label>
+      <button class="button ghost compact sp-btn sp-btn-ghost sp-btn-sm" id="new-project-button" type="button" aria-label="Create REVEX project">New</button>
+      <div id="sync-indicator" class="sync-indicator sp-badge" data-tone="quiet">
+        <span class="sync-dot"></span><span id="sync-label">Waiting for project</span>
+      </div>
+      <button class="button ghost compact sp-btn sp-btn-ghost sp-btn-sm" id="sync-button" type="button">Import sync</button>
+      <input id="revex-sync-upload" data-liber-revex-sync-upload="1" type="file" multiple
+        accept=".json,.ifc,.fbx,.gz,.pdf,application/json,application/pdf,application/gzip,application/octet-stream" hidden />
+      <input id="revex-energy-sync-upload" data-liber-revex-energy-input="1" type="file" multiple
+        accept=".json,.xml,.txt,application/json,application/xml,text/xml,text/plain" hidden />
+      <input id="revex-energy-result-upload" data-liber-revex-energy-output="1" type="file" multiple hidden />
+    </header>
+
+    <nav class="main-nav sp-toolbar" aria-label="REVEX sections">
+      <div class="sp-seg revex-tabs" role="tablist" aria-label="Project workspaces">
+        <button id="revex-tab-bim" type="button" role="tab" aria-selected="true" aria-controls="view-bim" tabindex="0" data-view="bim" class="active"><span class="revex-r110-tab-label">BIM</span><span class="revex-r110-tab-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3 4 7v10l8 4 8-4V7z"/><path d="m4 7 8 4 8-4M12 11v10"/></svg></span></button>
+        <button id="revex-tab-design" type="button" role="tab" aria-selected="false" aria-controls="view-design" tabindex="-1" data-view="design"><span class="revex-r110-tab-label">Design Book</span><span class="revex-r110-tab-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 5.5A3.5 3.5 0 0 1 7.5 2H11v17H7.5A3.5 3.5 0 0 0 4 22zM20 5.5A3.5 3.5 0 0 0 16.5 2H13v17h3.5A3.5 3.5 0 0 1 20 22z"/></svg></span></button>
+        <button id="revex-tab-spec" type="button" role="tab" aria-selected="false" aria-controls="view-spec" tabindex="-1" data-view="spec"><span class="revex-r110-tab-label">Spec Book</span><span class="revex-r110-tab-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 3h12a2 2 0 0 1 2 2v16H4V5a2 2 0 0 1 2-2Z"/><path d="M8 8h8M8 12h8M8 16h5"/></svg></span></button>
+        <button id="revex-tab-docs" type="button" role="tab" aria-selected="false" aria-controls="view-docs" tabindex="-1" data-view="docs"><span class="revex-r110-tab-label">Docs</span><span class="revex-r110-tab-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M7 3h8l4 4v14H7z"/><path d="M15 3v5h5M4 6v15h12"/></svg></span></button>
+        <button id="revex-tab-energy" type="button" role="tab" aria-selected="false" aria-controls="view-energy" tabindex="-1" data-view="energy"><span class="revex-r110-tab-label">Energy</span><span class="revex-r110-tab-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m13 2-7 12h6l-1 8 7-12h-6z"/></svg></span></button>
+        <button id="revex-tab-chat" type="button" role="tab" aria-selected="false" aria-controls="view-chat" tabindex="-1" data-view="chat"><span class="revex-r110-tab-label">Chat</span><span class="revex-r110-tab-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 4h16v12H9l-5 4z"/><path d="M8 9h8M8 12h5"/></svg></span></button>
+        <button id="revex-tab-history" type="button" role="tab" aria-selected="false" aria-controls="view-history" tabindex="-1" data-view="history"><span class="revex-r110-tab-label">History</span><span class="revex-r110-tab-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.3-5.7L4 8.6"/><path d="M4 4v4.6h4.6M12 7v5l3 2"/></svg></span></button>
+      </div>
+      <span class="nav-spacer"></span>
+      <button type="button" id="invite-project-button" class="utility sp-btn sp-btn-ghost sp-btn-sm" aria-label="Invite people to the active REVEX project" disabled>Invite</button>
+      <button type="button" id="render-button" class="utility sp-btn sp-btn-ghost sp-btn-sm" aria-label="Open REVEX Render">Render</button>
+    </nav>
+
+    <main id="workspace">
+      <section id="view-empty" class="empty-view">
+        <div class="empty-card">
+          <div class="eyebrow">REVIT + LIBER</div>
+          <h1>Create or connect the project once.</h1>
+          <p>REVEX uses one project identity for the BIM model, Design Book, Spec Book, project documents, chat and render history. Revit sync is the model-delivery path; all project data remains owned by the users who create and control it.</p>
+          <div class="empty-actions">
+            <button class="button sp-btn" id="empty-create-button" type="button">Create REVEX project</button>
+            <button class="button ghost sp-btn sp-btn-ghost" id="empty-connect-button" type="button">Connect existing project</button>
+            <button class="button ghost sp-btn sp-btn-ghost" id="empty-sync-button" type="button">Import sync package</button>
+          </div>
+        </div>
+      </section>
+
+      <section id="view-bim" class="view bim-view" role="tabpanel" aria-labelledby="revex-tab-bim" hidden>
+        <aside class="rail sp-rail" aria-label="Central model navigator">
+          <div class="rail-head sp-rail-head">
+            <div>
+              <div class="eyebrow">SYNCED MODEL</div>
+              <h2 id="model-title">No model synced</h2>
+            </div>
+            <button class="icon-button sp-icon-btn" id="fit-model-rail" type="button" title="Fit model" aria-label="Fit model">⌗</button>
+          </div>
+          <input id="element-search" class="search sp-inp" type="search" aria-label="Search BIM elements, rooms, or materials" placeholder="Search element, room, material…" />
+          <button id="show-hidden-elements" class="button ghost compact" type="button" aria-pressed="false">Show hidden only</button>
+          <div id="model-facts" class="facts"></div>
+          <div id="element-tree" class="tree"></div>
+        </aside>
+        <div class="viewport-wrap">
+          <div id="viewer" class="viewer"></div>
+          <div id="issue-pins" class="issue-pins" aria-label="Model issue pins"></div>
+          <div class="viewport-tools viewer-controls" aria-label="BIM navigation">
+            <button id="fit-model" type="button" class="tool" title="Fit whole model">Fit</button>
+            <button id="detail-toggle" type="button" class="tool" title="Exact Revit geometry loads automatically; use this control to retry the model stream if needed">Model</button>
+            <button id="section-toggle" type="button" class="tool" aria-expanded="false">Section</button>
+            <button id="walk-toggle" type="button" class="tool">Walk</button>
+            <select id="walk-floor" class="tool-select" aria-label="Walkthrough floor"><option value="">Floor</option></select>
+            <label class="tool-field" title="Camera eye height above selected floor"><span>Eye</span><input id="walk-height" type="number" value="5.5" min="2.5" max="9" step="0.25" /><b>ft</b></label>
+            <label class="tool-field" title="Camera field of view"><span>FOV</span><input id="walk-fov" type="range" value="55" min="30" max="90" step="1" /></label>
+          </div>
+          <div id="section-controls" class="section-controls" data-revex-box-r39="1" hidden>
+            <div class="section-box-head"><div><strong>Section box</strong><small id="section-size-note">Model extents</small></div><button id="section-reset" type="button">Reset</button></div>
+            <div class="section-dimensions">
+              <label>Width <span><input id="section-width" type="number" min="0.01" step="0.1" /><b>ft</b></span></label>
+              <label>Length <span><input id="section-length" type="number" min="0.01" step="0.1" /><b>ft</b></span></label>
+              <label>Height <span><input id="section-height" type="number" min="0.01" step="0.1" /><b>ft</b></span></label>
+            </div>
+            <div class="section-faces">
+              <label><span>Left</span><input id="section-left" type="range" min="0" max="100" step="0.1" value="0" /></label>
+              <label><span>Right</span><input id="section-right" type="range" min="0" max="100" step="0.1" value="100" /></label>
+              <label><span>Front</span><input id="section-front" type="range" min="0" max="100" step="0.1" value="0" /></label>
+              <label><span>Back</span><input id="section-back" type="range" min="0" max="100" step="0.1" value="100" /></label>
+              <label><span>Bottom</span><input id="section-bottom" type="range" min="0" max="100" step="0.1" value="0" /></label>
+              <label><span>Top</span><input id="section-top" type="range" min="0" max="100" step="0.1" value="100" /></label>
+            </div>
+            <div class="section-box-note">Six-face geometric clip. Material-layer cut caps are intentionally not synthesized yet.</div>
+          </div>
+          <div id="walk-controls" class="walk-controls" hidden><div class="control-hint">Walk: WASD · Q/E vertical · drag to look</div></div>
+          <div class="revex-r19-compat" hidden aria-hidden="true"><button id="model-edges" type="button"></button><button id="model-grid" type="button"></button></div>
+          <div id="viewer-message" class="viewer-message">In Revit, click SYNC BIM + BOOKS once to publish the IFC model, element data, Design Book and Spec Book as one controlled revision.</div>
+          <div class="viewer-help">Move · drag &nbsp; Zoom · wheel &nbsp; Walk · WASD + drag</div>
+        </div>
+        <aside class="inspector" id="bim-inspector" aria-label="BIM selection inspector">
+          <div class="eyebrow">SELECTION</div>
+          <h2>No element selected</h2>
+          <p class="muted">Select an item in the model tree or click the model.</p>
+        </aside>
+      </section>
+
+      <section id="view-design" class="view design-view" role="tabpanel" aria-labelledby="revex-tab-design" hidden>
+        <aside class="chapter-rail sp-rail" aria-label="Design Book chapters">
+          <div class="sp-rail-head"><div class="eyebrow">DESIGN BOOK</div><h2>Chapters</h2></div>
+          <div id="chapter-list" class="chapter-list"></div>
+        </aside>
+        <div class="design-content sp-content">
+          <div id="design-progress" class="design-progress" aria-live="polite"></div>
+          <div class="section-head">
+            <div>
+              <div class="eyebrow">EDITABLE PROJECT LAYER</div>
+              <h1 id="chapter-title">Design Book</h1>
+              <p id="chapter-subtitle">Revit-derived positions; user-owned selections, images and approvals.</p>
+            </div>
+          </div>
+          <div id="design-lanes" class="design-lanes" aria-label="Chapter visual development"></div>
+          <div id="design-grid" class="design-grid"></div>
+        </div>
+        <aside class="inspector" id="design-inspector">
+          <div class="eyebrow">DESIGN POSITION</div>
+          <h2>Select a position</h2>
+          <p class="muted">Designer-authored work is stored separately from synced Revit source data and survives every later sync.</p>
+        </aside>
+      </section>
+
+      <section id="view-spec" class="view spec-view" role="tabpanel" aria-labelledby="revex-tab-spec" hidden>
+        <div class="spec-head">
+          <div><div class="eyebrow">REVIT SCHEDULES + USER-AUTHORED SPEC DATA</div><h1>Spec Book</h1></div>
+          <div id="spec-status" class="resource-status">Connecting this project’s Spec Book…</div>
+        </div>
+        <div class="spec-frame-wrap">
+          <div id="spec-placeholder" class="spec-placeholder">Preparing the project’s Spec Book…</div>
+          <iframe id="spec-frame" title="REVEX Spec Book" loading="lazy"></iframe>
+        </div>
+      </section>
+      <section id="view-docs" class="view docs-view" role="tabpanel" aria-labelledby="revex-tab-docs" hidden>
+        <div class="docs-toolbar">
+          <div><div class="eyebrow">PROJECT DOCUMENT EXPLORER</div><h1>Docs</h1><p>Printing-set revisions, manual files and page references share one project library.</p></div>
+          <div class="docs-actions">
+            <label class="button ghost sp-btn sp-btn-ghost">Upload Record In<input id="docs-upload-in" type="file" multiple hidden /></label>
+            <label class="button ghost sp-btn sp-btn-ghost">Upload Record Out<input id="docs-upload-out" type="file" multiple hidden /></label>
+            <button class="button ghost sp-btn sp-btn-ghost" id="open-tracker" type="button">Edit library</button>
+          </div>
+        </div>
+        <div class="revex-r19-compat" hidden aria-hidden="true"><div id="docs-in"></div><div id="docs-out"></div></div>
+        <div class="docs-explorer">
+          <aside class="docs-tree-wrap">
+            <input id="docs-search" class="search sp-inp" type="search" placeholder="Search set, sheet, file…" />
+            <div id="docs-tree" class="docs-tree"></div>
+          </aside>
+          <section class="docs-preview">
+            <div class="docs-preview-head">
+              <div><strong id="docs-preview-title">Select a document</strong><small id="docs-preview-meta">Full documents and exact sheet/page references open here.</small></div>
+              <div><button id="docs-copy-ref" class="button ghost compact" type="button" disabled>Copy reference</button><button id="docs-open-external" class="button ghost compact" type="button" disabled>Open</button></div>
+            </div>
+            <iframe id="docs-frame" title="Project document viewer"></iframe>
+            <div id="docs-empty" class="docs-empty">Choose a printing set, sheet/page or manual document from the explorer.</div>
+          </section>
+        </div>
+      </section>
+
+      <section id="view-energy" class="view energy-view" role="tabpanel" aria-labelledby="revex-tab-energy" hidden>
+        <header class="energy-head">
+          <div>
+            <div class="eyebrow">SEPARATE ENGINEERING REVISION</div>
+            <h1>Energy</h1>
+            <p>Revit evidence in; reviewed Baseline/Proposed models and standalone filing PDFs out.</p>
+          </div>
+          <span id="energy-source-badge" class="energy-badge" data-tone="quiet">No Engineering Sync</span>
+        </header>
+        <div class="energy-boundary">
+          <strong>Authority boundary</strong>
+          <span>Energy Sync may create/fix Spaces, EADM, and tags in standalone EN / ENERGY plan views. Simulation and EN-1/COMcheck preparation stay outside Revit. Project identity comes only from current Revit Z pages; applicant and modeler fields remain blank.</span>
+        </div>
+        <div class="energy-layout">
+          <section class="energy-card energy-source-card">
+            <div class="eyebrow">01 · SAME REVEX PROJECT</div>
+            <h2>Engineering Sync</h2>
+            <div id="energy-project-gate">
+              <p class="energy-summary">Engineering uses the same REVEX project identity as Design. Create or choose it here; Revit binds to it automatically.</p>
+              <div class="empty-actions">
+                <button class="button sp-btn" id="energy-create-project" type="button">Create REVEX project</button>
+                <button class="button ghost sp-btn sp-btn-ghost" id="energy-connect-project" type="button">Connect existing project</button>
+              </div>
+            </div>
+            <div id="energy-source-summary" class="energy-summary">Choose a project here, then click <b>SYNC ENGINEERING</b> in Revit.</div>
+            <dl id="energy-source-facts" class="energy-facts"></dl>
+          </section>
+
+          <section class="energy-card energy-form">
+            <div class="eyebrow">02 · AUTOMATIC PIPELINE</div>
+            <h2>GeometryCo → Baseline + Proposed</h2>
+            <p class="energy-summary">There is no second run step here. After every required Revit evidence domain clears the ≥80% hard-stop gate, REVEX automatically creates the current-project Baseline and Proposed OSMs, runs both EnergyPlus models, runs the official PNNL COMcheck Backstop engine, and prepares the EN-1 and review package. Published evidence below the 95% quality target stays visibly flagged for review; sub-80% evidence is preserved for repair and is not published.</p>
+            <p class="energy-summary">The selected Weather file (.EPW) travels inside the immutable Engineering Sync revision and is shown here read-only with its LOCATION metadata.</p>
+            <div class="energy-identity-policy">
+              <strong>Identity boundary preserved</strong>
+              <span>Current project identity is read only from the bound active Revit document and its T/Z pages. Applicant and modeler stay blank; professional execution is never fabricated. No filing PDF is inserted into Revit by this workflow.</span>
+            </div>
+            <div id="energy-run-status" class="energy-run-status" role="status">Waiting for SYNC ENGINEERING.</div>
+            <button id="energy-authorize-backstop" class="button sp-btn" type="button" hidden>Authorize this revision</button>
+          </section>
+
+          <section class="energy-card energy-results-card">
+            <div class="eyebrow">03 · REVIEW / FILING OUTPUT</div>
+            <h2>Energy package</h2>
+            <p class="energy-summary">EN-1, the official 2020 NYCECC Appendix CA Modeling Envelope Backstop COMcheck report, its current-project CXL, both compiled OSMs, simulation evidence, and PRM review outputs are generated from the current immutable Engineering Sync revision. The bound active Revit document and its T/Z pages supply project identity, EN pages supply current model facts, and internal templates supply structure and enums only. Applicant, modeler, signature, and seal remain blank.</p>
+            <div id="energy-result-summary" class="energy-result-summary">No result yet.</div>
+            <div id="energy-artifacts" class="energy-artifacts"></div>
+          </section>        </div>
+      </section>
+
+      <dialog id="energy-consent-dialog" class="energy-consent-dialog" aria-labelledby="energy-consent-title">
+        <form method="dialog">
+          <div class="eyebrow">EXTERNAL PROCESSING · THIS REVISION ONLY</div>
+          <h2 id="energy-consent-title">Official PNNL COMcheck Backstop</h2>
+          <p>REVEX will derive one current-project CXL from the immutable Revit Z/EN evidence below and transmit only that generated CXL to the official PNNL COMcheck service.</p>
+          <dl>
+            <dt>Project</dt><dd id="energy-consent-project"></dd>
+            <dt>Engineering revision</dt><dd id="energy-consent-revision"></dd>
+            <dt>Endpoint</dt><dd id="energy-consent-endpoint"></dd>
+            <dt>Not transmitted</dt><dd>Revit files, gbXML, EPW, credentials, applicant, modeler, signature and seal</dd>
+          </dl>
+          <p class="energy-consent-note">Authorization applies only to this immutable Engineering revision. A later Energy Sync creates a new revision and asks again.</p>
+          <div class="energy-consent-actions">
+            <button class="button ghost sp-btn sp-btn-ghost" type="submit" value="cancel">Keep evidence only</button>
+            <button class="button sp-btn" type="submit" value="approve">Authorize this revision</button>
+          </div>
+        </form>
+      </dialog>
+
+      <dialog id="design-image-lightbox" class="design-image-lightbox" aria-label="Design Book image viewer">
+        <button id="design-image-lightbox-close" type="button" aria-label="Close full-screen image">×</button>
+        <img id="design-image-lightbox-image" alt="Design Book full-screen visual" />
+        <p id="design-image-lightbox-caption"></p>
+      </dialog>
+
+
+      <section id="view-history" class="view history-view" role="tabpanel" aria-labelledby="revex-tab-history" hidden>
+        <div class="history-head">
+          <div><div class="eyebrow">APPEND-ONLY PROJECT JOURNAL</div><h1>History</h1><p>Revit source revisions, BIM overlay edits, Design/Spec changes, issues, renders, documents and affected-plan exports.</p></div>
+          <div class="history-actions"><button id="history-refresh" class="button ghost" type="button">Refresh</button><button id="history-export-plan" class="button" type="button">Export affected plan</button></div>
+        </div>
+        <div class="history-layout">
+          <aside class="history-filters">
+            <label>Search<input id="history-search" class="search sp-inp" type="search" placeholder="element, view, user, operation…" /></label>
+            <label>Kind<select id="history-kind"><option value="">All</option><option value="source-revision">Revit revision</option><option value="bim-overlay">BIM edit</option><option value="design">Design Book</option><option value="spec">Spec Book</option><option value="issue">Issue/comment</option><option value="render">Render</option><option value="document">Document</option><option value="derived-plan">Affected plan</option></select></label>
+            <div id="history-dirty" class="history-dirty"></div>
+          </aside>
+          <section class="history-stream-wrap"><div id="history-stream" class="history-stream"></div></section>
+          <aside id="history-inspector" class="history-inspector"><div class="eyebrow">HISTORY EVENT</div><h2>Select an event</h2><p class="muted">Every restore creates a new event. Existing history is never rewritten.</p></aside>
+        </div>
+      </section>
+
+      <section id="view-chat" class="view chat-view" role="tabpanel" aria-labelledby="revex-tab-chat" hidden>
+        <div class="chat-head"><div><div class="eyebrow">PROJECT CHAT</div><h1>Chat</h1></div><div id="chat-context" class="resource-status">No item context selected.</div></div>
+        <button id="open-chat" type="button" hidden aria-hidden="true"></button>
+        <div class="chat-frame-wrap"><iframe id="chat-frame" title="REVEX project chat" loading="eager"></iframe><div id="chat-placeholder" class="chat-placeholder">Connecting the project conversation…</div></div>
+      </section>
+    </main>
+  </div>
+
+  <div id="rail-scrim" class="sp-scrim revex-rail-scrim" hidden></div>
+
+  <div id="project-dialog" class="drawer sp-modal" role="dialog" aria-modal="true" aria-labelledby="project-dialog-title" hidden>
+    <form id="project-form" class="drawer-card sp-modal-card sp-form project-card">
+      <div class="drawer-head"><div><div class="eyebrow">ONE SHARED PROJECT IDENTITY</div><h2 id="project-dialog-title">Create REVEX project</h2></div><button id="project-close" class="icon-button sp-icon-btn" type="button" aria-label="Close project dialog">×</button></div>
+      <p class="modal-intro">This creates the shared Project Tracker record and its internal Spec Book. BIM revisions, documents, chat and renders attach to the same project.</p>
+      <label>Project name<input id="project-name" required maxlength="120" placeholder="Current Revit project" autocomplete="off" /></label>
+      <label>Project code<input id="project-code" maxlength="60" placeholder="LIB-2026-087" autocomplete="off" /></label>
+      <input id="project-drive-id" type="hidden" value="" />
+      <label>Description<textarea id="project-description" rows="3" maxlength="1200" placeholder="Scope or coordination note"></textarea></label>
+      <div class="drawer-actions sp-modal-actions"><button class="button ghost sp-btn sp-btn-ghost" id="project-cancel" type="button">Cancel</button><button class="button sp-btn" id="project-create" type="submit">Create project</button></div>
+    </form>
+  </div>
+
+  <div id="invite-dialog" class="drawer sp-modal" role="dialog" aria-modal="true" aria-labelledby="invite-dialog-title" hidden>
+    <form id="invite-form" class="drawer-card sp-modal-card sp-form project-card">
+      <div class="drawer-head"><div><div class="eyebrow">PROJECT ACCESS</div><h2 id="invite-dialog-title">Invite to REVEX</h2></div><button id="invite-close" class="icon-button sp-icon-btn" type="button" aria-label="Close invite dialog">×</button></div>
+      <p id="invite-project-label" class="modal-intro">Invite someone into the active REVEX project.</p>
+      <label>Email<input id="invite-email" type="email" required maxlength="180" placeholder="client@example.com" autocomplete="email" /></label>
+      <p class="modal-intro">One email link handles sign-in or one-time account setup, then opens this REVEX project directly.</p>
+      <div class="drawer-actions sp-modal-actions"><button class="button ghost sp-btn sp-btn-ghost" id="invite-cancel" type="button">Cancel</button><button class="button sp-btn" id="invite-send" type="submit">Send invite</button></div>
+    </form>
+  </div>
+
+  <div id="render-dialog" class="render-modal sp-modal" role="dialog" aria-modal="true" aria-labelledby="render-dialog-title" hidden>
+    <section class="render-card sp-modal-card">
+      <header class="render-head">
+        <div><div class="eyebrow">GOOGLE NANO BANANA 2 + REVEX</div><h2 id="render-dialog-title">REVEX Render</h2><p id="render-context">Current BIM view</p></div>
+        <button id="render-close" class="icon-button sp-icon-btn" type="button" aria-label="Close render dialog">×</button>
+      </header>
+      <div class="render-layout">
+        <form id="render-form" class="render-controls sp-form">
+          <div class="render-source" id="render-source"><span>Current BIM viewport</span></div>
+          <label>Save to Design Book chapter<select id="render-chapter"></select></label>
+          <label>Prompt<textarea id="render-prompt" rows="7" maxlength="5000" placeholder="Describe the render intent; REVEX preserves geometry and refines it for Google AI."></textarea></label>
+          <div class="render-options">
+            <label>Environment<select id="render-environment"><option>Natural daylight</option><option>Bright overcast</option><option>Warm late-afternoon daylight</option><option>Night exterior - physically plausible</option></select></label>
+            <label>Staging<select id="render-staging"><option>Preserve modeled objects only</option><option>Minimal real-estate staging</option><option>No loose furniture</option></select></label>
+            <label>People<select id="render-people"><option>None</option><option>Very sparse, natural scale</option></select></label>
+          </div>
+          <label class="render-check"><input id="render-materials" type="checkbox" checked /> Use Revit material intent</label>
+          <button class="button sp-btn" id="render-prepare" type="submit">Prepare AI render</button>
+          <div id="render-status" class="render-status" role="status">REVEX AI Render is ready for the current viewport.</div>
+          <label class="result-upload">Save generated result<input id="render-result-upload" type="file" accept="image/*" /></label>
+        </form>
+        <div class="render-workspace">
+          <div class="render-workspace-head"><strong>Nano Banana 2</strong><span>current REVEX viewport + camera context</span></div>
+          <iframe id="render-frame" title="REVEX AI render workspace" allow="clipboard-read; clipboard-write" referrerpolicy="strict-origin-when-cross-origin"></iframe>
+          <div id="render-frame-empty" class="render-frame-empty">Preparing the REVEX AI render workspace…</div>
+        </div>
+      </div>
+      <div class="render-history-head"><strong>Project render history</strong><span>Saved outside the RVT</span></div>
+      <div id="render-history" class="render-history"></div>
+    </section>
+  </div>
+
+  <div id="issue-drawer" class="drawer sp-modal" role="dialog" aria-modal="true" aria-labelledby="issue-dialog-title" hidden>
+    <form id="issue-form" class="drawer-card sp-modal-card sp-form">
+      <div class="drawer-head"><div><div class="eyebrow">BIM / DESIGN ANNOTATION</div><h2 id="issue-dialog-title">New issue</h2></div><button id="issue-close" class="icon-button sp-icon-btn" type="button" aria-label="Close issue dialog">×</button></div>
+      <label>Title<input id="issue-title" required maxlength="120" /></label>
+      <label>Comment<textarea id="issue-body" required rows="5" maxlength="3000"></textarea></label>
+      <label>Status<select id="issue-status"><option value="open">Open</option><option value="review">Review</option><option value="resolved">Resolved</option></select></label>
+      <div class="drawer-actions sp-modal-actions"><button class="button ghost sp-btn sp-btn-ghost" id="issue-cancel" type="button">Cancel</button><button class="button sp-btn" type="submit">Save issue</button></div>
+    </form>
+  </div>
+
+  <div id="toast" class="toast sp-toast" role="status" aria-live="polite" hidden></div>
+
+  <script>
+    (() => {
+      'use strict';
+      const banner = document.getElementById('revex-install-banner');
+      const action = document.getElementById('revex-install-action');
+      const close = document.getElementById('revex-install-close');
+      const hint = document.getElementById('revex-install-hint');
+      const dismissKey = 'liber.revex.install-banner.dismissed.v1';
+      const isRevitHost = () => Boolean(window.chrome?.webview);
+      const isStandalone = () => window.matchMedia?.('(display-mode: standalone)').matches || window.navigator.standalone === true;
+      let deferredPrompt = null;
+
+      const diagnostic = (level, stage, message) => {
+        try { window.__revexBrowserDiagnostics?.emit?.(level, stage, message, { initiator: 'REVEX install banner' }); } catch (_) {}
+      };
+      const hide = () => {
+        banner.hidden = true;
+        document.body.classList.remove('revex-install-banner-open');
+      };
+      const show = () => {
+        if (isRevitHost() || isStandalone()) return hide();
+        try { if (localStorage.getItem(dismissKey) === '1') return hide(); } catch (_) {}
+        banner.hidden = false;
+        document.body.classList.add('revex-install-banner-open');
+      };
+      const platformHint = () => {
+        const ua = navigator.userAgent || '';
+        if (/iphone|ipad|ipod/i.test(ua)) return 'Tap Share, then Add to Home Screen.';
+        if (/safari/i.test(ua) && !/chrome|chromium|edg/i.test(ua)) return 'Use the browser Share/File menu, then Add to Dock or Home Screen.';
+        return 'Use your browser menu → Install app / Add to home screen.';
+      };
+
+      if (isRevitHost() || isStandalone()) {
+        hide();
+        return;
+      }
+
+      if ('serviceWorker' in navigator && location.protocol === 'https:') {
+        navigator.serviceWorker.register('/liber-apps/sw.js').catch((error) => diagnostic('WARN', 'PWA_SERVICE_WORKER', error?.message || error));
+      }
+
+      window.addEventListener('beforeinstallprompt', (event) => {
+        event.preventDefault();
+        deferredPrompt = event;
+        action.textContent = 'Install app';
+        hint.textContent = 'Open REVEX like an app from your desktop or home screen.';
+        show();
+        diagnostic('INFO', 'PWA_INSTALLABLE', 'Browser reported REVEX Companion as installable.');
+      });
+
+      window.addEventListener('appinstalled', () => {
+        deferredPrompt = null;
+        hide();
+        diagnostic('INFO', 'PWA_INSTALLED', 'REVEX Companion was installed as an app.');
+      });
+
+      action.addEventListener('click', async () => {
+        if (deferredPrompt) {
+          const prompt = deferredPrompt;
+          deferredPrompt = null;
+          try {
+            await prompt.prompt();
+            const choice = await prompt.userChoice;
+            if (choice?.outcome === 'accepted') hide();
+            else show();
+          } catch (error) {
+            hint.textContent = platformHint();
+            diagnostic('WARN', 'PWA_PROMPT', error?.message || error);
+          }
+          return;
+        }
+        hint.textContent = platformHint();
+        action.textContent = 'How to install';
+      });
+
+      close.addEventListener('click', () => {
+        try { localStorage.setItem(dismissKey, '1'); } catch (_) {}
+        hide();
+      });
+
+      window.matchMedia?.('(display-mode: standalone)').addEventListener?.('change', () => { if (isStandalone()) hide(); });
+      show();
+    })();
+  </script>
+  <script src="diagnostics-r29.js?v=20260813r49-review2"></script>
+  <script src="store.js?v=20260813r49"></script>
+  <script>window.__REVEX_LOCAL_MODE__ = true; window.__REVEX_BUILD_CHANNEL__ = "standalone";</script>
+  <script src="local-host-bridge.js"></script>
+  <script src="wallt-local-agent.js"></script>
+  <script src="cache-r21.js?v=20260813r49"></script>
+  <script src="integrity.js?v=20260813r49"></script>
+  <script src="shell-integrity.js?v=20260813r49-review2"></script>
+  <script src="ui-integrity.js?v=20260820r143-ui-recovery1"></script>
+  <script src="projection-integrity.js?v=20260813r49"></script>
+  <script type="importmap">{"imports":{"three":"/liber-apps/vendor/three/build/three.module.js","three/addons/":"/liber-apps/vendor/three/examples/jsm/"}}</script>
+  <script src="sync-docs-r24.js?v=20260813r49"></script>
+  <script src="workflow-r20.js?v=20260813r49"></script>
+  <script src="viewer-host-guard-r21.js?v=20260813r49"></script>
+  <script src="local-mode-bootstrap.js"></script>
+  <script type="module" src="app.js?v=20260813r49"></script>
+  <script type="module" src="viewer-r26.js?v=20260813r49"></script>
+  <script type="module" src="workspace-r51.js?v=20260818-current-workspace1"></script>
+  <script type="module" src="history-r24.js?v=20260813r49"></script>
+  <script type="module" src="energy-r27.js?v=20260817r123-package-download1"></script>
+</body>
+</html>
