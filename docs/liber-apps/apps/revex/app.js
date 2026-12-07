@@ -69,7 +69,8 @@ function toast(message, bad = false) {
 
 function appUrl(appFolder, query = {}) {
   const url = new URL(location.href);
-  url.pathname = url.pathname.replace(/\/apps\/revex\/[^/]*$/, `/apps/${appFolder}/index.html`);
+  const entry = window.__REVEX_LOCAL_MODE__ && appFolder === 'specifications' ? 'index.local.html' : 'index.html';
+  url.pathname = url.pathname.replace(/\/apps\/revex\/[^/]*$/, `/apps/${appFolder}/${entry}`);
   url.search = '';
   Object.entries(query).forEach(([key, value]) => { if (value) url.searchParams.set(key, value); });
   return url.href;
@@ -99,6 +100,13 @@ async function ensureChatEmbedded(context = state.selectedContext) {
   const frame = $('#chat-frame');
   const placeholder = $('#chat-placeholder');
   if (!frame) return;
+  if (window.__REVEX_LOCAL_MODE__) {
+    if (context) { try { frame.contentWindow?.postMessage({ type: 'liber:revex-chat-context', context, projectId: state.projectId }, location.origin); } catch (_) {} }
+    const next = new URL('local-chat.html', location.href); next.searchParams.set('projectId', state.projectId);
+    if (!state.chatLoaded || frame.src !== next.href) { frame.src = next.href; state.chatLoaded = true; }
+    if (placeholder) placeholder.hidden = true;
+    return;
+  }
   try {
     if (!state.chatConnId) {
       const result = await Store.ensureProjectChat(state.projectId);
@@ -853,7 +861,7 @@ function renderLibrary() {
 
 async function uploadDocsFiles(files, lane) {
   if (!files?.length) return;
-  if (!Store.isCloud()) return toast('Sign in to upload project documents.', true);
+  if (!Store.isCloud() && !window.__REVEX_LOCAL_MODE__) return toast('Sign in to upload project documents.', true);
   try {
     setSync(`Uploading ${files.length} project document${files.length===1?'':'s'}…`, 'busy');
     for (const file of [...files]) {
@@ -984,7 +992,11 @@ async function activateProject(projectId,{explicitUserSelection=false,view=null}
   if(!projectId){state.preferredSpecId='';showView('bim');return;}
   showView(view||params.get('view')||'bim');setSync('Loading project…','busy');
   try{
-    const cloudState=await Store.getState(projectId);if(state.activationToken!==activationToken||state.projectId!==projectId)return;await loadCloudState(cloudState,null,projectId,activationToken);if(state.activationToken!==activationToken||state.projectId!==projectId)return;notifyNativeProject(explicitUserSelection);window.dispatchEvent(new CustomEvent('revex:authoritative-project-bound',{detail:{projectId,source:explicitUserSelection?'explicit-user-selection':'atomic-project-activation'}}));
+    const localPackage=window.__REVEX_LOCAL_MODE__?await Store.getLocalPackage(projectId).catch(error=>{console.warn('[REVEX] local revision load',error);return null;}):null;
+    const cloudState=window.__REVEX_LOCAL_MODE__?null:await Store.getState(projectId);
+    if(state.activationToken!==activationToken||state.projectId!==projectId)return;
+    await loadCloudState(cloudState,localPackage,projectId,activationToken);
+    if(state.activationToken!==activationToken||state.projectId!==projectId)return;notifyNativeProject(explicitUserSelection);window.dispatchEvent(new CustomEvent('revex:authoritative-project-bound',{detail:{projectId,source:explicitUserSelection?'explicit-user-selection':'atomic-project-activation'}}));
     state.unsubscribe=Store.subscribeState(projectId,next=>{if(state.activationToken!==activationToken||state.projectId!==projectId)return;if(next?.revision&&next.revision!==state.cloudState?.revision)loadCloudState(next,null,projectId,activationToken);else if(next){state.cloudState=next;if(!$('#view-spec')?.hidden)renderSpec();}});
     startLiveProjectSubscriptions(projectId);
     Promise.allSettled([Store.ensureSpecProject(projectId,state.preferredSpecId||state.project?.revexSpecProjectId,state.project),Store.listRenderJobs(projectId)]).then(([specResult,renderResult])=>{
