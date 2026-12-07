@@ -1,43 +1,61 @@
 # REVEX Desktop — Local AI MVP
 
-A Windows x64 desktop prototype for testing WALLT against project data without uploading project files to a hosted AI service.
+A Windows x64 desktop prototype for testing WALLT against project data without sending project context to a hosted AI provider.
 
-## What this build does
+## Easiest setup — one file
 
-- Opens a project folder, including a mapped drive or UNC network share.
-- Indexes project file names, sizes, types and timestamps into a SQLite project index.
-- Leaves RVT/RFA/IFC/DWG/PDF and other source files in place; it does not move or rewrite them.
-- Reads selected text-based files and supported PDF/DOCX/XLSX content into a bounded local AI context.
-- Connects only to an Ollama endpoint on loopback (127.0.0.1, ::1, or localhost). Remote model endpoints are deliberately rejected.
-- Lets the user pull a model through Ollama; the downloaded weights remain in the local Ollama model store.
+1. Extract this folder on Windows 10/11 x64.
+2. Double-click **INSTALL_REVEX.cmd**. You can also run it from Command Prompt or Windows Terminal.
+3. The script checks for Python 3.11+, installs Python 3.12 with WinGet if missing, creates an isolated \`.venv\`, installs every Python build library from \`requirements-build.txt\`, runs the local tests, and builds the portable application.
+4. It also installs Ollama through WinGet if missing, starts the local Ollama service, and downloads \`qwen3:4b\` for local AI inference.
+5. The app launches automatically. The portable build and ZIP are in \`dist\\REVEX\\\` and \`dist\\REVEX-Desktop-Windows-x64.zip\`.
+
+You need an internet connection for installing packages and downloading the AI model. The model download is several GB. If WinGet is unavailable or blocked by your organization, install Python 3.12 and Ollama manually, then run the same script again.
+
+To build without trying to install Ollama or download a model:
+
+\`\`\`cmd
+INSTALL_REVEX.cmd /skip-ai
+\`\`\`
+
+To build without launching the app at the end:
+
+\`\`\`cmd
+INSTALL_REVEX.cmd /no-launch
+\`\`\`
+
+## Run after installation
+
+Use \`dist\\REVEX\\START_REVEX.cmd\` or \`dist\\REVEX\\REVEX.exe\`. Ollama is separate from the portable application and must be installed on each workstation that will run local inference.
 
 ## Data boundary
 
-**Inference is local.** The chat request is sent to the local Ollama service on the same Windows computer. Project context is not sent to OpenAI, Firebase, Google Cloud, or another hosted AI endpoint by this application. Internet access is used only when the user chooses to download a model through Ollama. Ollama's own model-download behavior and telemetry settings remain subject to the Ollama installation/configuration.
+**Inference is local.** The chat request and selected project text are sent only to an Ollama service bound to the same computer (\`127.0.0.1:11434\`). The app rejects non-loopback AI endpoints. Internet access is used to install dependencies and download the model weights. Source model files are never uploaded by this desktop MVP. Ollama's own model-download behavior and telemetry settings remain subject to its installation/configuration.
 
-For shared project storage, select a mapped drive or UNC path such as \\SERVER\Projects\Building-01. SQLite index data stays on each workstation for network shares, avoiding shared-database locking. This MVP does not yet provide user discovery, LAN chat, file locking, or multi-user session orchestration.
+Project metadata is stored in a \`.revex\` folder when possible. When a project is on a mapped network or UNC drive, each workstation stores its own SQLite index locally, avoiding shared-database locking. Source files are not moved, renamed or rewritten.
 
-## Windows quick start
+## What works in this MVP
 
-1. Install Ollama for Windows and start it.
-2. Open Command Prompt and run: ollama pull qwen3:4b (or pull another model appropriate to the workstation's RAM/VRAM).
-3. On a Windows machine with Python 3.11+, run BUILD_PORTABLE.cmd in this directory.
-4. Launch dist\REVEX\REVEX.exe.
-5. Choose a local folder or a mapped network project folder, select source files to provide context, and chat with WALLT.
-
-The model is not bundled in the application archive because model weights are several gigabytes and should be selected for the host machine. The application is portable; the Ollama runtime/model store is installed separately.
-
-## Build and test
-
-Run these commands in PowerShell from this directory:
-
-    py -3 -m pip install -r requirements-build.txt
-    py -3 revex_local.py --self-test
-    pyinstaller --noconfirm --clean --windowed --onedir --name REVEX --collect-all pypdf revex_local.py
+- Windows desktop user interface.
+- Local or mapped/UNC project folder selection.
+- Project file indexing for RVT, RFA, IFC, DWG, PDF, XLSX, DOCX, OSM, IDF, source code and common documentation formats.
+- Read-only extraction of selected text, PDF, DOCX and XLSX contents into bounded WALLT context.
+- Local model discovery and local Ollama chat.
+- Local model pull action and source-integrity/privacy self-tests.
 
 ## Current MVP boundaries
 
-- Revit API control is not part of this preview. It will be connected through the existing src/Liber.Revex.Revit add-in and its ExternalEvent authority; this desktop app does not mutate RVT files.
-- Binary RVT/RFA/DWG/IFC geometry is indexed by metadata only. Native extraction and operations must be provided by the Revit/IFC connectors.
-- LAN multi-user collaboration and document locking are not yet implemented. A shared drive can be used for shared project storage, but users should not edit the same RVT simultaneously.
-- The Energy packager is not copied into this MVP; the existing EnergyPlusReviewPackager and REVEX Energy pipeline remain the source implementations to integrate after local AI validation.
+- Revit API control is not part of this preview. It must be connected through the existing \`src/Liber.Revex.Revit\` add-in and its supported ExternalEvent authority. This desktop app does not mutate RVT files.
+- Binary RVT/RFA/DWG/IFC geometry is indexed by metadata only. Native element geometry and parameter inspection still require the Revit/IFC connectors.
+- LAN discovery, LAN chat, multi-user permissions and document locking are not yet implemented. A shared drive can be used for storage, but users should not edit the same RVT simultaneously.
+- The Energy packager is not yet integrated into this desktop executable. The existing \`EnergyPlusReviewPackager\` and REVEX Energy pipeline remain the source implementations for integration.
+
+## Manual build commands
+
+\`\`\`cmd
+py -3.12 -m venv .venv
+.venv\\Scripts\\python.exe -m pip install --upgrade pip setuptools wheel
+.venv\\Scripts\\python.exe -m pip install -r requirements-build.txt
+.venv\\Scripts\\python.exe revex_local.py --self-test
+.venv\\Scripts\\python.exe -m PyInstaller --noconfirm --clean --windowed --onedir --name REVEX --collect-all pypdf revex_local.py
+\`\`\`
