@@ -1,0 +1,45 @@
+name: REVEX Local Desktop — Windows x64
+
+on:
+  push:
+    branches: [feature/revex-local-desktop-mvp]
+    paths:
+      - 'desktop/REVEX-Local/**'
+      - '.github/workflows/revex-local-windows.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-portable:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          architecture: 'x64'
+      - name: Install build dependencies
+        run: python -m pip install -r desktop/REVEX-Local/requirements-build.txt
+      - name: Run local-first and source-integrity tests
+        working-directory: desktop/REVEX-Local
+        run: python revex_local.py --self-test
+      - name: Build portable Windows application
+        working-directory: desktop/REVEX-Local
+        run: pyinstaller --noconfirm --clean --windowed --onedir --name REVEX --collect-all pypdf revex_local.py
+      - name: Include quick-start instructions
+        shell: pwsh
+        run: Copy-Item desktop/REVEX-Local/README.md desktop/REVEX-Local/dist/REVEX/README-REVEX-LOCAL.md
+      - name: Package portable x64 build
+        shell: pwsh
+        run: Compress-Archive -Path desktop/REVEX-Local/dist/REVEX -DestinationPath REVEX-Desktop-Windows-x64.zip -Force
+      - name: Upload portable build
+        uses: actions/upload-artifact@v4
+        with:
+          name: REVEX-Desktop-Windows-x64
+          path: REVEX-Desktop-Windows-x64.zip
+          if-no-files-found: error
+          retention-days: 30
