@@ -450,7 +450,8 @@ internal sealed class LocalRuntime : IAsyncDisposable
     {
         if (_app is not null)
         {
-            await _app.StopAsync(TimeSpan.FromSeconds(3));
+            using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(3));
+            await _app.StopAsync(timeout.Token);
             await _app.DisposeAsync();
             _app = null;
         }
